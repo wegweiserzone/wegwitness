@@ -12,42 +12,20 @@ permissions:
 
 env:
   GOTOOLCHAIN: local
-  # The oldest weg this witness works with, as the changelog states it. The
-  # release is checked against exactly that one.
-  WEG_MINIMUM: v0.5.0
 
 jobs:
   # Publishing binaries nobody has run is worse than publishing none: the tag
-  # is permanent and a bad one has to be deleted rather than fixed.
-  verify:
-    name: Verify
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          repository: wegweiserzone/wegweiser
-          ref: ${{ env.WEG_MINIMUM }}
-          path: wegweiser
-      - uses: actions/setup-go@v7
-        with:
-          go-version: "1.26"
-          cache: true
-
-      - name: Test with race detector
-        run: go test -race -shuffle=on ./...
-
-      - name: Vulnerabilities
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
-
-      - name: Against the oldest weg it claims to work with
-        run: |
-          make -C wegweiser build
-          make interop WEG_BIN="$PWD/wegweiser/bin/weg"
+  # is permanent and a bad one has to be deleted rather than fixed. So the
+  # release runs all of CI on this tag itself, the packages and the oldest weg
+  # the witness works with included, and publishes nothing until every job of
+  # it has passed.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
 
   binaries:
     name: Binaries
-    needs: verify
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -109,7 +87,7 @@ jobs:
 
   image:
     name: Image
-    needs: verify
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: read

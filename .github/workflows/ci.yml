@@ -1,10 +1,12 @@
 name: CI
 
+# A tag is not among the triggers: the release workflow calls this one and
+# publishes only once all of it has passed, so a tag would only run it twice.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -45,16 +47,23 @@ jobs:
       - name: Test with race detector
         run: go test -race -shuffle=on ./...
 
-  # The witness against the weg on Wegweiser's main branch. A protocol change
-  # lands there first, so this is what catches the copy here falling behind.
+  # The witness against two weg. The one on Wegweiser's main branch, because a
+  # protocol change lands there first, so this is what catches the copy here
+  # falling behind. And the oldest one it works with, which the README names:
+  # raising that is a change to both.
   interop:
-    name: Interop
+    name: Interop (weg ${{ matrix.weg }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        weg: [main, v0.5.0]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
           repository: wegweiserzone/wegweiser
+          ref: ${{ matrix.weg }}
           path: wegweiser
       - uses: actions/setup-go@v7
         with:
