@@ -18,6 +18,10 @@ concurrency:
 env:
   GOTOOLCHAIN: local
 
+# Every job asks for the newest 1.26.x: "1.26" with check-latest. Without it,
+# setup-go takes whichever 1.26 the runner image already holds, which trails a
+# security release by days, and govulncheck reports the standard library of the
+# older one.
 jobs:
   check:
     name: Check
@@ -27,6 +31,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
+          check-latest: true
           cache: true
 
       - name: go vet
@@ -68,6 +73,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
+          check-latest: true
           cache: true
 
       - name: Build weg
@@ -90,6 +96,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
+          check-latest: true
           cache: true
 
       - name: Build
@@ -126,6 +133,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
+          check-latest: true
           cache: true
 
       - name: Build two versions
@@ -161,6 +169,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
+          check-latest: true
           cache: true
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@latest -show verbose ./...
