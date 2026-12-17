@@ -8,6 +8,10 @@ behaviour may change without a deprecation period.
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.3.0] - 2026-12-17
+
 ### Added
 
 - `wegwitness serve` reads the member to join by from `WEGWITNESS_JOIN` when `--join` is
@@ -73,6 +77,7 @@ cluster takes a witness.
   `ghcr.io/wegweiserzone/wegwitness`. Before anything is published, the witness is run
   against the oldest Wegweiser it claims to work with.
 
-[Unreleased]: https://github.com/wegweiserzone/wegwitness/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/wegweiserzone/wegwitness/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/wegweiserzone/wegwitness/releases/tag/v0.3.0
 [0.2.0]: https://github.com/wegweiserzone/wegwitness/releases/tag/v0.2.0
 [0.1.0]: https://github.com/wegweiserzone/wegwitness/releases/tag/v0.1.0
