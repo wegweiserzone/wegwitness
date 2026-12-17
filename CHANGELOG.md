@@ -8,7 +8,12 @@ behaviour may change without a deprecation period.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- `wegwitness serve` reads the member to join by from `WEGWITNESS_JOIN` when `--join` is
+  not given. A packaged witness is told to join with one `Environment=` line in a drop-in,
+  where it used to need the unit's whole `ExecStart` copied, and a copy an upgrade left
+  behind. A `--join` that is given still wins.
 
 ## [0.2.0] - 2026-11-01
 

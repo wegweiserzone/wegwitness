@@ -18,3 +18,16 @@ func TestLocal(t *testing.T) {
 		}
 	}
 }
+
+// A service is told to join through its environment, and a flag that is given
+// wins over it (wegweiser's docs/decisions/d58-a-member-is-changed-through-its-own-start.md).
+// Not parallel: t.Setenv.
+func TestJoinAddress(t *testing.T) {
+	t.Setenv("WEGWITNESS_JOIN", "192.0.2.1:8054")
+	if got := joinAddress(""); got != "192.0.2.1:8054" {
+		t.Errorf("joinAddress with no flag = %q, want the variable", got)
+	}
+	if got := joinAddress("192.0.2.2:8054"); got != "192.0.2.2:8054" {
+		t.Errorf("joinAddress with the flag = %q, want the flag", got)
+	}
+}

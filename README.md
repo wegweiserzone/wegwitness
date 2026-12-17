@@ -46,8 +46,11 @@ $ wegwitness serve --config /etc/wegwitness/config.yaml --join 192.0.2.1:8054
 ```
 
 It asks to be added, waits for the log to reach it, and is a voter from then on. The flag
-does nothing on later starts, so a unit file can keep it. A sandboxed systemd unit is in
-[packaging/systemd](packaging/systemd/wegwitness.service).
+does nothing on later starts. A service is given the address as `WEGWITNESS_JOIN` in its
+environment instead, which a unit can keep for the same reason; a `--join` that is given
+wins over it. A sandboxed systemd unit is in
+[packaging/systemd](packaging/systemd/wegwitness.service), and its comment shows the
+drop-in.
 
 Or as a container, which is `scratch` with the one binary in it. The configuration is
 mounted, and the log lives in a volume:

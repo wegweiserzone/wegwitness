@@ -7,14 +7,13 @@ Wants=network-online.target
 [Service]
 Type=exec
 ExecStart=/usr/bin/wegwitness serve --config ${CREDENTIALS_DIRECTORY}/config.yaml
-# On the first start, and harmless after it: a witness that is a member
-# already ignores the flag. `systemctl edit wegwitness` puts it in a drop-in,
-# which an upgrade of the package leaves alone; the empty line clears the
-# command above rather than adding a second one.
+# The member to join by, on the first start, and harmless after it: a witness
+# that is a member already ignores it. `systemctl edit wegwitness` puts it in
+# a drop-in, which an upgrade of the package leaves alone, and the command
+# above stays the package's own.
 #
 #   [Service]
-#   ExecStart=
-#   ExecStart=/usr/bin/wegwitness serve --config ${CREDENTIALS_DIRECTORY}/config.yaml --join 192.0.2.1:8054
+#   Environment=WEGWITNESS_JOIN=192.0.2.1:8054
 
 # Nothing to reload: the file holds what a witness needs to start, and
 # everything else is the cluster's log.

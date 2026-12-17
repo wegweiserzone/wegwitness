@@ -38,7 +38,9 @@ Usage:
   wegwitness version
 
 A witness joins from its first start, with --join and the cluster address of
-any member. It leaves when a member removes it: weg cluster remove ID.
+any member. A service is given that address as WEGWITNESS_JOIN in its
+environment instead; a --join that is given wins. It leaves when a member
+removes it: weg cluster remove ID.
 
 health asks the running witness, on its own cluster port, whether it takes
 part in a cluster, and exits 0 when it does.
@@ -100,11 +102,24 @@ func Main(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 // usageError is a command line that does not say what it means.
 type usageError struct{ error }
 
+// joinEnv stands in for --join, so that a service under systemd or in a
+// container is told to join through its environment rather than a command line
+// copied into a drop-in (wegweiser's D58).
+const joinEnv = "WEGWITNESS_JOIN"
+
+// joinAddress is the --join that was given, or else the variable.
+func joinAddress(given string) string {
+	if given != "" {
+		return given
+	}
+	return os.Getenv(joinEnv)
+}
+
 func serve(ctx context.Context, args []string, stderr io.Writer) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	path := fs.String("config", "/etc/wegwitness/config.yaml", "the configuration file")
-	join := fs.String("join", "", "the cluster address of a member to ask to be added by, on the first start")
+	join := fs.String("join", "", "the cluster address of a member to ask to be added by, on the first start ($"+joinEnv+")")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return err
@@ -114,6 +129,7 @@ func serve(ctx context.Context, args []string, stderr io.Writer) error {
 	if fs.NArg() > 0 {
 		return usageError{fmt.Errorf("serve takes no arguments, and was given %q", fs.Args())}
 	}
+	*join = joinAddress(*join)
 
 	cfg, err := config.Load(*path)
 	if err != nil {
@@ -154,15 +170,15 @@ func serve(ctx context.Context, args []string, stderr io.Writer) error {
 	switch {
 	case *join != "" && node.Replicating():
 		// A unit file that keeps the flag is harmless (D44).
-		log.Info("this witness is a cluster member already; --join is ignored", "member", id)
+		log.Info("this witness is a cluster member already; --join ("+joinEnv+") is ignored", "member", id)
 	case *join != "":
 		log.Info("asking to join the cluster", "member", id, "via", *join)
 		if jerr := node.Join(ctx, *join); jerr != nil {
 			return jerr
 		}
 	case !node.Replicating():
-		log.Info("this witness is in no cluster yet; start it with --join and a member's cluster address",
-			"member", id)
+		log.Info("this witness is in no cluster yet; start it with --join or "+joinEnv+
+			" and a member's cluster address", "member", id)
 	}
 	if node.Replicating() {
 		log.Info("taking part in the cluster", "member", id, "advertise", cfg.Advertise, "dir", cfg.Dir)
@@ -206,7 +222,8 @@ func health(ctx context.Context, args []string, stdout, stderr io.Writer) error 
 
 	switch {
 	case !p.Replicating:
-		return fmt.Errorf("%s is in no cluster yet; start it with --join and a member's cluster address", p.ID)
+		return fmt.Errorf("%s is in no cluster yet; start it with --join or %s and a member's cluster address",
+			p.ID, joinEnv)
 	case p.Removed:
 		return fmt.Errorf("%s has been taken out of its cluster", p.ID)
 	}
