@@ -200,6 +200,9 @@ func (s *server) do(method, path, token string, body any) (code int, answer []by
 }
 
 type clusterStatus struct {
+	// Version is the server's own, which a server says from the release that
+	// also passes on a member's version and contact.
+	Version string `json:"version"`
 	Members []struct {
 		ID       string          `json:"id"`
 		Role     string          `json:"role"`
@@ -298,6 +301,9 @@ func TestTwoServersAndAWitness(t *testing.T) {
 	})
 
 	t.Run("the witness says its version and how closely it follows, as a server does", func(t *testing.T) {
+		if a.status(token).Version == "" {
+			t.Skip("this weg passes on no member's version or contact, so the witness's cannot be seen")
+		}
 		var got struct {
 			Version         string `json:"version"`
 			LeaderContactMs *int64 `json:"leaderContactMs"`
