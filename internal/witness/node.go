@@ -65,6 +65,9 @@ type Node struct {
 	log     *slog.Logger
 	id      raft.ServerID
 	addr    raft.ServerAddress
+	// started is when this witness came up, the silence it counts until it
+	// first hears from a leader.
+	started time.Time
 
 	joins    net.Listener
 	forwards net.Listener
@@ -144,7 +147,7 @@ func Start(cfg Config) (_ *Node, err error) {
 		id: conf.LocalID, addr: raft.ServerAddress(cfg.Advertise),
 		joins:    cfg.Mux.Listener(transport.StreamJoin),
 		forwards: cfg.Mux.Listener(transport.StreamForward),
-		ctx:      ctx, cancel: cancel,
+		ctx:      ctx, cancel: cancel, started: time.Now(),
 	}
 	n.http = newHTTPServer(n)
 	n.wg.Add(3)
@@ -223,6 +226,12 @@ type Status struct {
 	Applied   uint64
 	Committed uint64
 	Removed   bool
+	// Contact is how long ago this witness last heard from the leader, or
+	// since it started where it has heard from none yet, as a server counts it
+	// (wegweiser's docs/decisions/d61-every-member-says-how-closely-it-follows.md).
+	// Heard is false in no cluster, once taken out, and while it leads.
+	Contact time.Duration
+	Heard   bool
 }
 
 // MemberState is one member, as this witness's copy of the configuration
@@ -254,6 +263,13 @@ func (n *Node) Status() Status {
 		})
 	}
 	st.Removed = n.Replicating() && !listed
+	if n.Replicating() && !st.Removed && !n.IsLeader() {
+		last := n.raft.LastContact()
+		if last.IsZero() {
+			last = n.started
+		}
+		st.Contact, st.Heard = time.Since(last), true
+	}
 	return st
 }
 

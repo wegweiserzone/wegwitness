@@ -13,6 +13,7 @@ import (
 
 	"github.com/hashicorp/raft"
 
+	"github.com/wegweiserzone/wegwitness/internal/buildinfo"
 	"github.com/wegweiserzone/wegwitness/internal/transport"
 )
 
@@ -317,6 +318,11 @@ func TestAWitnessAnswersForItselfOnTheForwardStream(t *testing.T) {
 	_ = resp.Body.Close()
 	if err != nil || resp.StatusCode != http.StatusOK || st.Self.ID != Prefix+"w" || st.Replicating {
 		t.Errorf("status %d, %+v (%v); want this witness, in no cluster yet", resp.StatusCode, st, err)
+	}
+	// D61: it says its version as every member does, and, in no cluster, has
+	// no leader to hear from.
+	if st.Version != buildinfo.Get().Version || st.LeaderContactMs != nil {
+		t.Errorf("version %q, contact %v; want %q and no contact", st.Version, st.LeaderContactMs, buildinfo.Get().Version)
 	}
 
 	resp, err = client.Post("http://"+waddr+"/api/v1/zones", "application/json", strings.NewReader("{}"))

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"time"
+
+	"github.com/wegweiserzone/wegwitness/internal/buildinfo"
 )
 
 // The forward stream carries wegweiser's API between members
@@ -24,6 +26,10 @@ type clusterStatus struct {
 	Applied     uint64        `json:"applied"`
 	Committed   uint64        `json:"committed"`
 	Members     []memberState `json:"members"`
+	// Version and LeaderContactMs are a server's own
+	// (wegweiser's docs/decisions/d61-every-member-says-how-closely-it-follows.md).
+	Version         string `json:"version"`
+	LeaderContactMs *int64 `json:"leaderContactMs,omitempty"`
 }
 
 type clusterMember struct {
@@ -63,6 +69,11 @@ func newHTTPServer(n *Node) *httpServer {
 			Applied:     st.Applied,
 			Committed:   st.Committed,
 			Members:     make([]memberState, 0, len(st.Members)),
+			Version:     buildinfo.Get().Version,
+		}
+		if st.Heard {
+			ms := st.Contact.Milliseconds()
+			out.LeaderContactMs = &ms
 		}
 		for _, m := range st.Members {
 			out.Members = append(out.Members, memberState(m))

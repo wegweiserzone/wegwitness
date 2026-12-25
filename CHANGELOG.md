@@ -8,7 +8,11 @@ behaviour may change without a deprecation period.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- A witness tells the member asking about the cluster its version and how long ago it last
+  heard from the leader, as a server does. `weg cluster status` and the *Cluster* page show
+  both on the witness's row, where they used to show a dash (wegweiser's D61).
 
 ## [0.3.0] - 2026-12-17
 

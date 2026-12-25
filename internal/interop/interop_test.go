@@ -23,6 +23,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/wegweiserzone/wegwitness/internal/buildinfo"
 	"github.com/wegweiserzone/wegwitness/internal/transport"
 	"github.com/wegweiserzone/wegwitness/internal/witness"
 )
@@ -293,6 +294,32 @@ func TestTwoServersAndAWitness(t *testing.T) {
 		}
 		if len(roles) != 3 || roles[witness.Prefix+"w"] != "witness" {
 			t.Errorf("roles = %v, want two voters and the witness", roles)
+		}
+	})
+
+	t.Run("the witness says its version and how closely it follows, as a server does", func(t *testing.T) {
+		var got struct {
+			Version         string `json:"version"`
+			LeaderContactMs *int64 `json:"leaderContactMs"`
+		}
+		deadline := time.Now().Add(patience)
+		for {
+			for _, m := range a.status(token).Members {
+				if m.ID != witness.Prefix+"w" || len(m.Progress) == 0 {
+					continue
+				}
+				if err := json.Unmarshal(m.Progress, &got); err != nil {
+					t.Fatalf("read the witness's progress %s: %v", m.Progress, err)
+				}
+			}
+			if got.Version == buildinfo.Get().Version && got.LeaderContactMs != nil && *got.LeaderContactMs < 5000 {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("the witness says version %q, contact %v; want %q and a leader heard lately",
+					got.Version, got.LeaderContactMs, buildinfo.Get().Version)
+			}
+			time.Sleep(100 * time.Millisecond)
 		}
 	})
 
