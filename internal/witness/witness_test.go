@@ -228,6 +228,55 @@ func TestAWitnessHandsLeadershipOn(t *testing.T) {
 	}
 }
 
+// A witness back without a leader knows nothing committed past what it holds,
+// and what it holds was committed: it is never ahead of its own count.
+func TestAWitnessBackWithoutALeaderIsNotAheadOfItsLog(t *testing.T) {
+	t.Parallel()
+	a, b := startMember(t, "a"), startMember(t, "b")
+	dir := t.TempDir()
+	tr, mux := port(t)
+	w, err := Start(Config{ID: Prefix + "w", Advertise: mux.Addr().String(), Dir: dir, Transport: tr, Mux: mux})
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	err = a.raft.BootstrapCluster(raft.Configuration{Servers: []raft.Server{
+		{ID: "a", Address: raft.ServerAddress(a.addr)},
+		{ID: "b", Address: raft.ServerAddress(b.addr)},
+		{ID: raft.ServerID(Prefix + "w"), Address: raft.ServerAddress(mux.Addr().String())},
+	}}).Error()
+	if err != nil {
+		t.Fatalf("bootstrap: %v", err)
+	}
+	leaderOf(t, a)
+	waitFor(t, "the witness to carry out the log", func() bool { st := w.Status(); return st.Applied > 1 })
+	// A snapshot is what a restart starts from, so it is what the witness holds again.
+	if serr := w.raft.Snapshot().Error(); serr != nil {
+		t.Fatalf("snapshot: %v", serr)
+	}
+	if cerr := w.Close(); cerr != nil {
+		t.Fatalf("close: %v", cerr)
+	}
+	for _, m := range []*member{a, b} {
+		if serr := m.raft.Shutdown().Error(); serr != nil {
+			t.Fatalf("stop %s: %v", m.id, serr)
+		}
+	}
+
+	tr, mux = port(t)
+	w, err = Start(Config{ID: Prefix + "w", Advertise: mux.Addr().String(), Dir: dir, Transport: tr, Mux: mux})
+	if err != nil {
+		t.Fatalf("Start again: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := w.Close(); err != nil {
+			t.Errorf("close: %v", err)
+		}
+	})
+	if st := w.Status(); st.Applied == 0 || st.Committed < st.Applied {
+		t.Errorf("the witness says applied %d of %d, want what it holds counted as committed", st.Applied, st.Committed)
+	}
+}
+
 // A witness joins in the two steps a voter does: without a vote, then, once
 // the log has reached it, with one.
 func TestAWitnessJoinsInTwoSteps(t *testing.T) {

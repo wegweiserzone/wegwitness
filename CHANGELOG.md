@@ -8,7 +8,11 @@ behaviour may change without a deprecation period.
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- A witness back from a restart with no leader to hear from said it had applied more of the
+  log than was committed, as in `applied 1 of 0`: in `wegwitness health`, and in what it
+  tells a server asking about the cluster. What it has carried out now counts as committed.
 
 ## [0.4.0] - 2026-12-25
 

@@ -245,7 +245,11 @@ type MemberState struct {
 
 // Status reports what this witness knows.
 func (n *Node) Status() Status {
-	st := Status{Applied: n.raft.AppliedIndex(), Committed: n.raft.CommitIndex()}
+	// Raft learns the commit index from a leader, so a witness back from a
+	// snapshot with none to hear from knows of nothing committed; what it
+	// carried out was committed all the same.
+	applied := n.raft.AppliedIndex()
+	st := Status{Applied: applied, Committed: max(n.raft.CommitIndex(), applied)}
 	leader, _ := n.Leader()
 	listed := false
 	for _, srv := range n.raft.GetConfiguration().Configuration().Servers {
