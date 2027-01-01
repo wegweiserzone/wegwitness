@@ -169,6 +169,26 @@ func (*fakeSink) ID() string    { return "test" }
 func (*fakeSink) Cancel() error { return nil }
 func (*fakeSink) Close() error  { return nil }
 
+// The witness's name may mean another address to the witness than to the
+// others, so Raft hands it to them as it was given.
+func TestTheOthersAreToldTheAddressThatIsAdvertised(t *testing.T) {
+	t.Parallel()
+	tr, mux := port(t)
+	at := strings.Replace(mux.Addr().String(), "127.0.0.1", "localhost", 1)
+	n, err := Start(Config{ID: Prefix + "w", Advertise: at, Dir: t.TempDir(), Transport: tr, Mux: mux})
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	t.Cleanup(func() {
+		if cerr := n.Close(); cerr != nil {
+			t.Errorf("close the witness: %v", cerr)
+		}
+	})
+	if got := string(n.trans.LocalAddr()); got != at {
+		t.Errorf("the others are told %s, want %s", got, at)
+	}
+}
+
 func TestAWitnessKeepsTheIdentifierItWasGiven(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

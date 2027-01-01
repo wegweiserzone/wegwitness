@@ -91,9 +91,8 @@ func Start(cfg Config) (_ *Node, err error) {
 	case cfg.Transport == nil, cfg.Mux == nil:
 		return nil, errors.New("witness: a witness needs a transport and the port it serves")
 	}
-	advertise, err := net.ResolveTCPAddr("tcp", cfg.Advertise)
-	if err != nil {
-		return nil, fmt.Errorf("witness: the address to advertise: %w", err)
+	if _, _, aerr := net.SplitHostPort(cfg.Advertise); aerr != nil {
+		return nil, fmt.Errorf("witness: the address to advertise: %w", aerr)
 	}
 	if merr := os.MkdirAll(cfg.Dir, 0o700); merr != nil {
 		return nil, fmt.Errorf("witness: the directory for Raft's log: %w", merr)
@@ -119,7 +118,7 @@ func Start(cfg Config) (_ *Node, err error) {
 	}
 
 	trans := raft.NewNetworkTransportWithConfig(&raft.NetworkTransportConfig{
-		Stream:  &raftStream{l: cfg.Mux.Listener(transport.StreamRaft), t: cfg.Transport, addr: advertise},
+		Stream:  &raftStream{l: cfg.Mux.Listener(transport.StreamRaft), t: cfg.Transport, addr: advertised(cfg.Advertise)},
 		MaxPool: streamPool,
 		Timeout: streamTimeout,
 		Logger:  rlog,
@@ -284,6 +283,14 @@ func (n *Node) Close() error {
 	n.wg.Wait()
 	return errors.Join(err, n.trans.Close(), n.logs.Close())
 }
+
+// advertised is an address as the configuration gives it. The others look a
+// host name up themselves: what this machine takes its own name for is often
+// 127.0.1.1, and that is every other machine as well.
+type advertised string
+
+func (advertised) Network() string  { return "tcp" }
+func (a advertised) String() string { return string(a) }
 
 // raftStream is the cluster port's Raft streams, as the stream layer Raft's
 // network transport runs on.

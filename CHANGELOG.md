@@ -12,6 +12,8 @@ behaviour may change without a deprecation period.
 
 - Strangers who open connections to the cluster port and say nothing no longer keep the members from
   the witness. Sixty-four of them were enough.
+- A witness that advertises a host name hands the members that name while it leads. It handed them the
+  address its own machine looked up, which on Debian is `127.0.1.1`.
 
 ## [0.4.1] - 2026-12-25
 
