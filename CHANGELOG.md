@@ -8,7 +8,10 @@ behaviour may change without a deprecation period.
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- Strangers who open connections to the cluster port and say nothing no longer keep the members from
+  the witness. Sixty-four of them were enough.
 
 ## [0.4.1] - 2026-12-25
 
